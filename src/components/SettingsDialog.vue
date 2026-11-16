@@ -74,16 +74,8 @@ async function save() {
       PresenceMultiplier: presenceMultiplier,
       PointsKillFeed: pointsKillFeed,
     });
-    if (!response?.Success) {
-      notify({
-        type: "vermelho",
-        title: "Atenção",
-        text: response?.Message || "Não foi possível salvar as configurações.",
-      });
-      return;
-    }
-    admin.settings = response.Settings || admin.settings;
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
+    if (!response) return;
+    admin.settings = response || admin.settings;
     emit("close");
   } finally {
     saving.value = false;

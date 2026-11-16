@@ -7,6 +7,18 @@
 import isBrowser from "@utils/isBrowser";
 
 if (import.meta.env.DEV && isBrowser()) {
+
+  const notifyResult = (success, message, result = success) => {
+    if (message) {
+      window.postMessage({
+        Action: "Notify",
+        Payload: { Title: success ? "Sucesso" : "Atenção", Message: message, Type: success ? "verde" : "amarelo" },
+      }, "*");
+    }
+
+    return result;
+  };
+
   const RESOURCE = "domination";
   const THEME_URL = "https://cdn.atmus.dev.br/theme.json";
   const BACKGROUND_URL = "https://cdn.atmus.dev.br/background-blur.jpg";
@@ -155,11 +167,11 @@ if (import.meta.env.DEV && isBrowser()) {
 
     SaveZone: (body) => {
       const name = (body.Name || "").trim();
-      if (!name) return { Success: false, Message: "Informe um nome para a zona." };
+      if (!name) return notifyResult(false, "Informe um nome para a zona.");
       if (!body.Permission)
-        return { Success: false, Message: "Selecione a permissão/grupo de recompensa da zona." };
+        return notifyResult(false, "Selecione a permissão/grupo de recompensa da zona.");
       if (!body.Poly || body.Poly.length < 3)
-        return { Success: false, Message: "O polígono precisa de pelo menos 3 pontos." };
+        return notifyResult(false, "O polígono precisa de pelo menos 3 pontos.");
 
       const current = body.Id ? zones.find((zone) => zone.Id === body.Id) : null;
       // Blip não é mais enviado pelo form — sempre o centro (média aritmética
@@ -189,17 +201,13 @@ if (import.meta.env.DEV && isBrowser()) {
       else zones.push(saved);
       zones.sort((a, b) => a.Id - b.Id);
 
-      return {
-        Success: true,
-        Message: current ? "Zona atualizada." : "Zona criada.",
-        Zone: clone(saved),
-      };
+      return notifyResult(true, current ? "Zona atualizada." : "Zona criada.", clone(saved));
     },
 
     DeleteZone: ({ Id }) => {
-      if (live[Id]) return { Success: false, Message: "Finalize a disputa ativa antes de excluir a zona." };
+      if (live[Id]) return notifyResult(false, "Finalize a disputa ativa antes de excluir a zona.");
       zones = zones.filter((zone) => zone.Id !== Id);
-      return { Success: true };
+      return true;
     },
 
     GoToZone: ({ Id }) => {
@@ -235,15 +243,15 @@ if (import.meta.env.DEV && isBrowser()) {
       const pointsKillFeed = Number(body.PointsKillFeed);
 
       if (!pointSeconds || pointSeconds < 1)
-        return { Success: false, Message: "Informe um intervalo de pontuação válido." };
+        return notifyResult(false, "Informe um intervalo de pontuação válido.");
       if (!dominationGoal || dominationGoal < 1)
-        return { Success: false, Message: "Informe uma meta de pontos válida." };
+        return notifyResult(false, "Informe uma meta de pontos válida.");
       if (!maxPresenceMultiplier || maxPresenceMultiplier < 1)
-        return { Success: false, Message: "Informe um multiplicador máximo de presença válido." };
+        return notifyResult(false, "Informe um multiplicador máximo de presença válido.");
       if (Number.isNaN(presenceMultiplier) || presenceMultiplier < 0)
-        return { Success: false, Message: "Informe um multiplicador de presença válido." };
+        return notifyResult(false, "Informe um multiplicador de presença válido.");
       if (Number.isNaN(pointsKillFeed) || pointsKillFeed < 0)
-        return { Success: false, Message: "Informe uma pontuação de kill-feed válida." };
+        return notifyResult(false, "Informe uma pontuação de kill-feed válida.");
 
       Object.assign(settings, {
         PointSeconds: pointSeconds,
@@ -254,24 +262,24 @@ if (import.meta.env.DEV && isBrowser()) {
         PointsKillFeed: pointsKillFeed,
       });
 
-      return { Success: true, Message: "Configurações salvas.", Settings: clone(settings) };
+      return notifyResult(true, "Configurações salvas.", clone(settings));
     },
 
     StartZone: ({ Id }) => {
       if (!zones.some((zone) => zone.Id === Id))
-        return { Success: false, Message: "Zona não encontrada." };
-      if (live[Id]) return { Success: false, Message: "Já existe uma dominação ativa nessa zona." };
+        return notifyResult(false, "Zona não encontrada.");
+      if (live[Id]) return notifyResult(false, "Já existe uma dominação ativa nessa zona.");
 
       live[Id] = { Scoreboard: {}, ActiveCount: 0 };
       setTimeout(() => send("LiveUpdate", liveArray()), 20);
-      return { Success: true };
+      return true;
     },
 
     FinishZone: ({ Id }) => {
-      if (!live[Id]) return { Success: false, Message: "Nenhuma dominação ativa nessa zona." };
+      if (!live[Id]) return notifyResult(false, "Nenhuma dominação ativa nessa zona.");
       delete live[Id];
       setTimeout(() => send("LiveUpdate", liveArray()), 20);
-      return { Success: true };
+      return true;
     },
 
     Live: () => liveArray(),

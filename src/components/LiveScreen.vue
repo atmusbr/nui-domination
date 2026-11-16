@@ -54,14 +54,7 @@ async function startZone() {
   if (!selectedZone.value) return;
   starting.value = true;
   try {
-    const response = await fetchNui("StartZone", { Id: selectedZone.value.Id });
-    if (!response?.Success) {
-      notify({
-        type: "vermelho",
-        title: "Atenção",
-        text: response?.Message || "Não foi possível iniciar a disputa.",
-      });
-    }
+    await fetchNui("StartZone", { Id: selectedZone.value.Id });
   } finally {
     starting.value = false;
   }
@@ -72,14 +65,7 @@ async function confirmFinish() {
   finishing.value = true;
   try {
     const response = await fetchNui("FinishZone", { Id: selectedZone.value.Id });
-    if (!response?.Success) {
-      notify({
-        type: "vermelho",
-        title: "Atenção",
-        text: response?.Message || "Não foi possível finalizar a disputa.",
-      });
-      return;
-    }
+    if (!response) return;
     showFinish.value = false;
     notify({ type: "verde", title: "Tudo certo", text: "Disputa finalizada." });
   } finally {

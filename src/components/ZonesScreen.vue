@@ -156,13 +156,9 @@ async function save() {
   saving.value = true;
   try {
     const response = await fetchNui("SaveZone", JSON.parse(JSON.stringify(form)));
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível salvar." });
-      return;
-    }
-    upsertZone(response.Zone);
-    setForm(response.Zone);
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
+    if (!response) return;
+    upsertZone(response);
+    setForm(response);
   } finally {
     saving.value = false;
   }
@@ -173,10 +169,7 @@ async function removeZone() {
   deleting.value = true;
   try {
     const response = await fetchNui("DeleteZone", { Id: form.Id });
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível excluir a zona." });
-      return;
-    }
+    if (!response) return;
     removeZoneLocal(form.Id);
     showDelete.value = false;
     cancel();
